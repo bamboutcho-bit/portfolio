@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { readdirSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { chromium } from 'playwright-core';
-const root = new URL('..', import.meta.url).pathname, TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.pdf': 'application/pdf' };
+const root = new URL('..', import.meta.url).pathname, TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.pdf': 'application/pdf', '.json': 'application/json', '.webp': 'image/webp' };
 const server = createServer(async (q, r) => { let f = normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (f.endsWith('/')) f += 'index.html'; try { const body = await readFile(join(root, f)); r.writeHead(200, { 'content-type': TYPES[extname(f)] || 'text/plain' }).end(body); } catch { r.writeHead(404).end(); } });
 await new Promise(ok => server.listen(0, '127.0.0.1', ok));
 const base = process.env.SITE || `http://127.0.0.1:${server.address().port}/`, shots = process.env.SHOTS;
@@ -50,5 +50,22 @@ const p = await browser.newPage({ locale: 'en-GB', viewport: { width: 1280, heig
 for (const slug of slugs) { await p.goto(base + '#' + slug); await p.locator(`iframe[src="demos/${slug}/"]`).waitFor({ timeout: 5000 }).catch(() => failed.push(slug + ': demo missing from its project page')); }
 await p.goto(base + '#hr-crm'); await p.click('[data-try]'); await p.frameLocator('.try iframe').locator('#job').waitFor({ timeout: 9000 }).catch(() => failed.push('embedded demo did not load')); await p.waitForTimeout(900);
 if (shots) await p.screenshot({ path: shots + '/embedded.png' });
+/* The portfolio itself: search, shared links, live data, and no network. */
+const site = async (name, use, opts = {}) => {
+  const ctx = await browser.newContext({ locale: 'en-GB', viewport: { width: opts.width || 1280, height: 850 } }), q = await ctx.newPage(), errors = [];
+  q.on('pageerror', e => errors.push(e.message));
+  await q.route('https://api.github.com/**', r => opts.offline ? r.abort() : r.fulfill({ json: [{ full_name: 'bamboutcho-bit/rabat-surf-club', pushed_at: '2026-12-20T10:00:00Z' }, { full_name: 'bamboutcho-bit/trading-lab', pushed_at: '2026-12-21T10:00:00Z' }] }));
+  await q.route('**/data/builds.json', r => opts.offline ? r.abort() : r.fulfill({ json: [{ slug: 'trading-lab', tests: { unit: 70, integration: 30, e2e: 10 }, shots: [{ src: 'img/surf-photo.jpg', w: 800, h: 500 }] }] }));
+  try { await use(q); const wide = await q.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (wide > 0) errors.push(`page is ${wide}px too wide`); } catch (e) { errors.push(e.message.split('\n').slice(0, 3).join(' ')); }
+  if (errors.length) failed.push(`site, ${name}: ${errors.join(' | ')}`); await ctx.close();
+};
+const eq = (a, b) => { if (a !== b) throw new Error(`expected ${b}, got ${a}`); };
+await Promise.all([
+  site('search', async q => { await q.goto(base + '#work'); await q.fill('#find', 'ecran tactile'); await q.locator('.none').waitFor(); await q.fill('#find', 'kafka'); eq(await q.locator('.panel').count(), 2); eq(await q.innerText('#count'), '2 projects'); eq(await q.locator('.stars .dim').count(), 14); eq(new URL(q.url()).hash, '#work?q=kafka'); await q.reload(); eq(await q.inputValue('#find'), 'kafka'); eq(await q.locator('.panel').count(), 2); await q.fill('#find', '<img src=x>'); eq(await q.locator('.panel').count(), 0); await q.click('.none [data-clear]'); await q.locator('.panel').first().waitFor(); eq(await q.locator('.panel').count(), 16); }),
+  site('skill link', async q => { await q.goto(base + '#hr-crm'); await q.click('.stack [data-tech="MySQL"]'); await q.locator('.using').waitFor(); eq(new URL(q.url()).hash, '#work?tech=MySQL'); const n = await q.locator('.panel').count(); await q.locator('.panel').first().click(); await q.locator('.cover').waitFor(); await q.goBack(); await q.locator('.using').waitFor(); eq(await q.locator('.panel').count(), n); }),
+  site('live data', async q => { await q.goto(base); await q.getByText('1 full version built and tested, 110 tests passing.').waitFor(); await q.goto(base + '#trading-lab'); await q.getByRole('link', { name: 'Read the full code' }).waitFor(); await q.locator('#fresh', { hasText: '21 December 2026' }).waitFor(); await q.goto(base + '#hr-crm'); await q.locator('h1', { hasText: 'HR CRM' }).waitFor(); eq(await q.locator('.full').count(), 0); }, { width: 390 }),
+  site('without network', async q => { await q.goto(base + '#surf-club'); await q.locator('.cover').waitFor(); await q.waitForTimeout(400); eq(await q.locator('.full').count(), 0); }, { offline: true }),
+  site('star wall', async q => { await q.goto(base); const b = await q.locator('.stars').boundingBox(); await q.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await q.mouse.move(b.x + b.width / 2 + 4, b.y + b.height / 2); await q.waitForFunction(() => [...document.querySelectorAll('.stars a')].filter(a => parseFloat(a.style.getPropertyValue('--r')) > 0).length > 3); if (shots) { await q.waitForTimeout(900); await q.screenshot({ path: shots + '/home.png' }); await q.fill('#find', 'java'); await q.waitForTimeout(500); await q.locator('#work').screenshot({ path: shots + '/search.png' }); } })
+]);
 await browser.close(); server.close();
 console.log(failed.length ? failed.join('\n') : `${slugs.length} demos passed`); process.exitCode = failed.length ? 1 : 0;
