@@ -1,0 +1,140 @@
+{
+  const MAIL = 'hamzaoukhouyaxx@gmail.com';
+  const $ = (q, el = document) => el.querySelector(q), $$ = (q, el = document) => [...el.querySelectorAll(q)];
+  const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  // The claude.ai preview cannot download files, so the CV button shows on the real site only.
+  const preview = /claude/.test(location.hostname) || !!self.claude;
+
+  let L = (store.get('lang') || navigator.language || 'en').startsWith('fr') ? 1 : 0;
+  let kind = 'all', tech = '', homeY = 0, shown = null;
+  const t = pair => pair[L];
+  const has = (p, s) => p.stack.includes(s);
+  const bySlug = s => PROJECTS.findIndex(p => p.slug === s);
+  const vars = p => `--c:${p.c};--c2:${p.c2};--on:${p.on || '#fff'}`;
+  const arrow = '<svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>';
+  const cv = () => preview ? '' : `<a class="btn line" href="cv/Hamza_Oukhouya_CV_${L ? 'FR' : 'EN'}.pdf" download>${t(UI.cv)}</a>`;
+
+  const top = () => {
+    $('#top').innerHTML = `<a class="me" href="#home">Hamza Oukhouya</a>
+      <nav aria-label="${L ? 'Navigation principale' : 'Main'}">${UI.nav.map(([id, n]) => `<a href="#${id}">${t(n)}</a>`).join('')}</nav>
+      <button id="lang" type="button" lang="${L ? 'en' : 'fr'}">${t(UI.switchTo)}</button>`;
+    $('#skip').textContent = t(UI.skip);
+    document.documentElement.lang = L ? 'fr' : 'en';
+    $('#foot').innerHTML = `<p>Hamza Oukhouya, Salé</p><p><a href="https://www.linkedin.com/in/hamza-oukhouya">LinkedIn</a><a href="https://github.com/boutcha0">GitHub</a><a href="#home">${t(UI.top)}</a></p>`;
+  };
+
+  const picked = () => PROJECTS.filter(p => (kind === 'all' || p.kinds.includes(kind)) && (!tech || has(p, tech)));
+  const panels = () => {
+    const list = picked(), all = list.length === PROJECTS.length;
+    return list.map(p => {
+      const i = PROJECTS.indexOf(p), size = !all ? '' : i === 0 ? 'big' : p.slug === 'surf-club' ? 'wide' : '';
+      return `<a class="panel ${size}" href="#${p.slug}" style="${vars(p)};view-transition-name:p-${p.slug}">
+        <span class="mark">${tile(p, i)}</span><strong>${t(p.name)}</strong><span class="say">${t(p.line)}</span><small>${t(p.status)}${p.year ? ', ' + p.year : ''}</small></a>`;
+    }).join('');
+  };
+  const filters = () => tech
+    ? `<p class="using">${t(UI.using)} <b>${tech}</b> <button type="button" data-clear>${t(UI.clear)}</button></p>`
+    : Object.entries(KINDS).map(([k, n]) => `<button type="button" data-kind="${k}" aria-pressed="${k === kind}">${t(n)} <span>${k === 'all' ? PROJECTS.length : PROJECTS.filter(p => p.kinds.includes(k)).length}</span></button>`).join('');
+
+  const contact = title => `<section id="contact" class="contact"><div class="in">
+      <h2>${title}</h2><p>${t(UI.contactText)}</p>
+      <p class="mail"><a href="mailto:${MAIL}">${MAIL}</a></p>
+      <div class="acts"><button class="btn" id="copy" type="button">${t(UI.copy)}</button><a class="btn line" href="https://www.linkedin.com/in/hamza-oukhouya">LinkedIn</a><a class="btn line" href="https://github.com/boutcha0">GitHub</a>${cv()}</div>
+      <p class="said" role="status" id="said"></p></div></section>`;
+
+  const home = () => `
+    <section class="hero" id="home"><div class="words">
+        <h1>Hamza Oukhouya</h1><p class="lead">${t(UI.intro)}</p><p>${t(UI.open)}</p>
+        <div class="acts"><a class="btn" href="#work">${t(UI.see)}</a><a class="btn line" href="#contact">${t(UI.write)}</a>${cv()}</div></div>
+      <div class="wall"><div class="stars">${PROJECTS.map((p, i) => `<a href="#${p.slug}" data-i="${i}" aria-label="${t(p.name)}" style="${vars(p)}">${tile(p, i)}</a>`).join('')}</div></div>
+      <p class="cap" id="cap" aria-hidden="true">${t(UI.wall)}</p></section>
+    <section class="work" id="work"><div class="in"><h2>${t(UI.work)}</h2><p>${t(UI.workText)}</p><div class="filters" id="filters">${filters()}</div></div><div class="panels" id="panels">${panels()}</div></section>
+    <section class="hire"><div class="in"><h2>${t(UI.hire)}</h2><div class="three">${UI.hires.map(([h, x, s]) => `<div><h3>${t(h)}</h3><p>${t(x)}</p>${s ? `<a href="#${s}">${t(UI.example)}${arrow}</a>` : ''}</div>`).join('')}</div></div></section>
+    <section class="path" id="path"><div class="in"><h2>${t(UI.path)}</h2>
+      <ol>${JOBS.map(j => `<li><time>${t(j.when)}</time><div><h3>${t(j.what)}</h3><p class="at">${t(j.where)}</p><p>${t(j.text)}</p>${j.go ? `<a href="#${j.go}">${t(UI.example)}${arrow}</a>` : ''}</div></li>`).join('')}</ol>
+      <div class="three"><div><h3>${t(UI.edu)}</h3>${UI.eduItems.map(e => `<p><b>${t(e[1])}</b><br>${t(e[2])}, ${t(e[0])}</p>`).join('')}</div>
+        <div><h3>${t(UI.cert)}</h3><ul>${UI.certs.map(c => `<li>${t(c)}</li>`).join('')}</ul></div>
+        <div><h3>${t(UI.lang)}</h3><dl>${UI.langs.map(([a, b]) => `<dt>${t(a)}</dt><dd>${t(b)}</dd>`).join('')}</dl></div></div></div></section>
+    <section class="skills" id="skills"><div class="in"><h2>${t(UI.skills)}</h2><p>${t(UI.skillText)}</p>
+      ${SKILLS.map(([g, xs]) => `<div class="row"><h3>${t(g)}</h3><p>${xs.map(x => Array.isArray(x) ? `<span>${t(x)}</span>` : PROJECTS.some(p => has(p, x)) ? `<button type="button" data-tech="${x}">${x}</button>` : `<span>${x}</span>`).join('')}</p></div>`).join('')}</div></section>
+    ${contact(t(UI.contact))}`;
+
+  const page = i => {
+    const p = PROJECTS[i], n = PROJECTS.length, a = PROJECTS[(i + n - 1) % n], b = PROJECTS[(i + 1) % n];
+    return `<article style="${vars(p)}">
+      <div class="cover"><div class="words"><a class="back" href="#work">${arrow}${t(UI.back)}</a><h1 tabindex="-1">${t(p.name)}</h1><p class="lead">${t(p.line)}</p>
+          <dl><div><dt>${t(UI.role)}</dt><dd>${t(p.role)}</dd></div><div><dt>${t(UI.status)}</dt><dd>${t(p.status)}</dd></div>${p.year ? `<div><dt>${t(UI.year)}</dt><dd>${p.year}</dd></div>` : ''}</dl>
+          ${p.links ? `<div class="acts">${p.links.map(([x, u], k) => `<a class="btn ${k ? 'line' : ''}" href="${u}">${t(x)}</a>`).join('')}</div>` : ''}</div>
+        <div class="rose">${rosette(p, i)}</div></div>
+      <div class="in body"><p class="about">${t(p.about)}</p>
+        ${p.nums ? `<ul class="nums">${p.nums.map(([v, x]) => `<li><b>${v}</b> ${t(x)}</li>`).join('')}</ul>` : ''}
+        ${p.imgs ? `<div class="shots n${p.imgs.length}">${p.imgs.map(([f, x]) => `<figure><img src="img/${f}" width="1280" height="800" alt="${t(x)}"><figcaption>${t(x)}</figcaption></figure>`).join('')}</div>` : ''}
+        <section><h2>${t(UI.what)}</h2><ul class="built">${p.built.map(x => `<li>${t(x)}</li>`).join('')}</ul></section></div>
+      <section class="how"><div class="in"><h2>${t(UI.how)}</h2><ol style="--n:${p.flow.length}">${p.flow.map(([x, d, fr], k) => `<li style="--k:${k}"><svg viewBox="-50 -50 100 100" aria-hidden="true">${poly(star(48), 'class="o"')}${poly(star(24, 22.5), 'class="i"')}</svg><div><b>${L && fr ? fr : x}</b><span>${t(d)}</span></div></li>`).join('')}</ol></div></section>
+      <div class="in body"><section><h2>${t(UI.tools)}</h2><p class="stack">${p.stack.map(x => PROJECTS.filter(q => has(q, x)).length > 1 ? `<button type="button" data-tech="${x}">${x}</button>` : `<span>${x}</span>`).join('')}</p>${p.note ? `<p class="note">${t(p.note)}</p>` : ''}</section></div>
+      <nav class="pn" aria-label="${t(UI.others)}">${[[a, UI.prev, 'prev'], [b, UI.next, 'next']].map(([q, w, r]) => `<a rel="${r}" href="#${q.slug}" style="${vars(q)}"><span>${tile(q, PROJECTS.indexOf(q))}</span><div><small>${t(w)}</small><strong>${t(q.name)}</strong></div></a>`).join('')}</nav>
+      ${contact(t(UI.ask))}
+      <nav class="dock" aria-label="${t(UI.others)}"><div>${PROJECTS.map((q, k) => `<a href="#${q.slug}" title="${t(q.name)}" aria-label="${t(q.name)}" ${k === i ? 'aria-current="page"' : ''}>${tile(q, k)}</a>`).join('')}</div></nav></article>`;
+  };
+
+  const swap = (draw, ready) => {
+    if (!document.startViewTransition || calm.matches) { draw(); return; }
+    const v = document.startViewTransition(draw);
+    v.ready.catch(() => {}); v.finished.catch(() => {}).then(() => ready && ready());
+  };
+  const jump = id => { const el = document.getElementById(id); if (el) el.scrollIntoView(); else scrollTo(0, 0); };
+
+  // Shows what the address asks for: a project page, or a place on the home page.
+  const route = (from) => {
+    const id = location.hash.slice(1) || 'home', i = bySlug(id), was = shown, now = i >= 0 ? id : 'home';
+    if (id === 'main') return;
+    if (now === was && from !== 'force') { if (i < 0) jump(id); return; }
+    if (was === 'home') homeY = scrollY;
+    const star = was && (from instanceof Element) ? from.querySelector('svg') : null;
+    if (star) { $$('.panel').forEach(x => x.style.viewTransitionName = 'none'); star.style.viewTransitionName = 'star'; }
+    const draw = () => {
+      shown = now;
+      document.body.className = i >= 0 ? 'project' : 'home';
+      $('#main').innerHTML = i >= 0 ? page(i) : home();
+      document.title = i >= 0 ? `${t(PROJECTS[i].name)}, Hamza Oukhouya` : 'Hamza Oukhouya portfolio';
+      const html = document.documentElement; html.style.scrollBehavior = 'auto';
+      if (i >= 0) { if (from !== 'force') scrollTo(0, 0); if (star) $('.rose svg').style.viewTransitionName = 'star'; if (was && from !== 'force') $('h1').focus({ preventScroll: true }); const d = $('.dock div'), c = $('[aria-current]', d); d.scrollLeft = c.offsetLeft - d.clientWidth / 2 + c.offsetWidth / 2; }
+      else if (from !== 'force') { if (was && id === 'work' && homeY > innerHeight * .6) scrollTo(0, homeY); else jump(id); }
+      html.style.scrollBehavior = '';
+    };
+    if (was === null) draw(); else swap(draw, () => { const s = $('.rose svg'); if (s) s.style.viewTransitionName = ''; });
+  };
+
+  const refilter = () => swap(() => { $('#filters').innerHTML = filters(); $('#panels').innerHTML = panels(); });
+  const go = (hash, from) => { if (location.hash === hash) { jump(hash.slice(1)); return; } clicked = from; location.hash = hash; };
+  let clicked = null;
+
+  addEventListener('hashchange', () => { const c = clicked; clicked = null; route(c); });
+  document.addEventListener('click', async e => {
+    const a = e.target.closest('a[href^="#"]'), b = e.target.closest('button');
+    if (a && !e.ctrlKey && !e.metaKey && !e.shiftKey && a.hash !== '#main') { e.preventDefault(); go(a.hash, a); }
+    if (!b) return;
+    if (b.id === 'lang') { L = 1 - L; store.set('lang', L ? 'fr' : 'en'); const y = scrollY; top(); route('force'); scrollTo(0, y); $('#lang').focus({ preventScroll: true }); }
+    if (b.dataset.kind) { kind = b.dataset.kind; refilter(); }
+    if ('clear' in b.dataset) { tech = ''; kind = 'all'; refilter(); }
+    if (b.dataset.tech) {
+      tech = b.dataset.tech; kind = 'all'; homeY = 0;
+      if (shown === 'home') { $('#filters').innerHTML = filters(); $('#panels').innerHTML = panels(); jump('work'); } else go('#work');
+    }
+    if (b.id === 'copy') { try { await navigator.clipboard.writeText(MAIL); $('#said').textContent = t(UI.copied); } catch { getSelection().selectAllChildren($('.mail')); $('#said').textContent = t(UI.copyFail); } }
+  });
+  const caption = e => { const s = e.target.closest?.('.stars a'), c = $('#cap'); if (c) c.textContent = s ? t(PROJECTS[s.dataset.i].name) + ' · ' + t(PROJECTS[s.dataset.i].status) : t(UI.wall); };
+  document.addEventListener('pointerover', caption);
+  document.addEventListener('focusin', caption);
+  addEventListener('keydown', e => {
+    if (shown === 'home' || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'ArrowRight') go($('[rel=next]').hash);
+    if (e.key === 'ArrowLeft') go($('[rel=prev]').hash);
+    if (e.key === 'Escape') go('#work');
+  });
+
+  document.documentElement.style.setProperty('--wall', wall('#1a43c4', '#4f74e6'));
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  top(); route();
+}
