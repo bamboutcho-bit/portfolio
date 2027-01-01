@@ -65,11 +65,14 @@
     return `<article style="${vars(p)}">
       <div class="cover"><div class="words"><a class="back" href="#work">${arrow}${t(UI.back)}</a><h1 tabindex="-1">${t(p.name)}</h1><p class="lead">${t(p.line)}</p>
           <dl><div><dt>${t(UI.role)}</dt><dd>${t(p.role)}</dd></div><div><dt>${t(UI.status)}</dt><dd>${t(p.status)}</dd></div>${p.year ? `<div><dt>${t(UI.year)}</dt><dd>${p.year}</dd></div>` : ''}</dl>
-          ${p.links ? `<div class="acts">${p.links.map(([x, u], k) => `<a class="btn ${k ? 'line' : ''}" href="${u}">${t(x)}</a>`).join('')}</div>` : ''}</div>
+          <div class="acts"><button class="btn" type="button" data-try>${t(UI.demo)}</button>${(p.links || []).map(([x, u]) => `<a class="btn line" href="${u}">${t(x)}</a>`).join('')}</div></div>
         <div class="rose">${rosette(p, i)}</div></div>
       <div class="in body"><p class="about">${t(p.about)}</p>
         ${p.nums ? `<ul class="nums">${p.nums.map(([v, x]) => `<li><b>${v}</b> ${t(x)}</li>`).join('')}</ul>` : ''}
         ${p.imgs ? `<div class="shots n${p.imgs.length}">${p.imgs.map(([f, x]) => `<figure><img src="img/${f}" width="1280" height="800" alt="${t(x)}"><figcaption>${t(x)}</figcaption></figure>`).join('')}</div>` : ''}
+        <section class="try" id="demo"><h2>${t(UI.demo)}</h2><p>${t(UI.demoText)}</p>
+          <div class="acts"><a class="btn" href="demos/${p.slug}/">${t(UI.demoOpen)}</a><a class="btn line" href="https://github.com/bamboutcho-bit/portfolio/tree/main/demos/${p.slug}">${t(UI.demoCode)}</a></div>
+          <iframe src="demos/${p.slug}/" title="${t(UI.demo)}: ${t(p.name)}" loading="lazy"></iframe></section>
         <section><h2>${t(UI.what)}</h2><ul class="built">${p.built.map(x => `<li>${t(x)}</li>`).join('')}</ul></section></div>
       <section class="how"><div class="in"><h2>${t(UI.how)}</h2><ol style="--n:${p.flow.length}">${p.flow.map(([x, d, fr], k) => `<li style="--k:${k}"><svg viewBox="-50 -50 100 100" aria-hidden="true">${poly(star(48), 'class="o"')}${poly(star(24, 22.5), 'class="i"')}</svg><div><b>${L && fr ? fr : x}</b><span>${t(d)}</span></div></li>`).join('')}</ol></div></section>
       <div class="in body"><section><h2>${t(UI.tools)}</h2><p class="stack">${p.stack.map(x => PROJECTS.filter(q => has(q, x)).length > 1 ? `<button type="button" data-tech="${x}">${x}</button>` : `<span>${x}</span>`).join('')}</p>${p.note ? `<p class="note">${t(p.note)}</p>` : ''}</section></div>
@@ -116,6 +119,7 @@
     if (a && !e.ctrlKey && !e.metaKey && !e.shiftKey && a.hash !== '#main') { e.preventDefault(); go(a.hash, a); }
     if (!b) return;
     if (b.id === 'lang') { L = 1 - L; store.set('lang', L ? 'fr' : 'en'); const y = scrollY; top(); route('force'); scrollTo(0, y); $('#lang').focus({ preventScroll: true }); }
+    if ('try' in b.dataset) jump('demo');
     if (b.dataset.kind) { kind = b.dataset.kind; refilter(); }
     if ('clear' in b.dataset) { tech = ''; kind = 'all'; refilter(); }
     if (b.dataset.tech) {
@@ -123,6 +127,11 @@
       if (shown === 'home') { $('#filters').innerHTML = filters(); $('#panels').innerHTML = panels(); jump('work'); } else go('#work');
     }
     if (b.id === 'copy') { try { await navigator.clipboard.writeText(MAIL); $('#said').textContent = t(UI.copied); } catch { getSelection().selectAllChildren($('.mail')); $('#said').textContent = t(UI.copyFail); } }
+  });
+  // Each demo tells this page how tall it is, so there is never a second scrollbar.
+  addEventListener('message', e => {
+    const f = $('.try iframe');
+    if (f && e.origin === location.origin && e.source === f.contentWindow && Number.isFinite(e.data?.height)) f.style.height = Math.min(6000, Math.max(300, e.data.height)) + 'px';
   });
   const caption = e => { const s = e.target.closest?.('.stars a'), c = $('#cap'); if (c) c.textContent = s ? t(PROJECTS[s.dataset.i].name) + ' · ' + t(PROJECTS[s.dataset.i].status) : t(UI.wall); };
   document.addEventListener('pointerover', caption);
